@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>仮面ライダーギーツクイズ</title>
+<style>
+:root{
+  --bg:#f4f1ec; --surface:#ffffff; --surface2:#ece7de; --text:#1a1714; --muted:#6b6259;
+  --line:#ddd6cc; --red:#d90429; --red-dark:#a90321; --gold:#c9a227; --green:#15803d; --green-bg:#dcfce7;
+  --wrong:#dc2626; --wrong-bg:#fee2e2; --shadow:0 10px 30px rgba(20,10,0,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#131110; --surface:#1e1a18; --surface2:#2a2421; --text:#f5efe8; --muted:#a89c90; --line:#3a332e; --green-bg:#14532d; --wrong-bg:#450a0a; --shadow:0 10px 30px rgba(0,0,0,.45); }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,-apple-system,sans-serif;line-height:1.6;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:600px;margin:0 auto;padding:20px 16px 48px}
+button{font:inherit;cursor:pointer}
+.view{display:none}
+.view.active{display:block}
+
+/* HOME */
+.hero{padding:28px 4px 8px;text-align:left}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:var(--text);color:var(--bg);font-size:12px;font-weight:800;letter-spacing:.14em;padding:6px 12px;border-radius:999px}
+.hero-badge i{width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block}
+h1{font-size:34px;line-height:1.15;margin:16px 0 10px;font-weight:900;letter-spacing:.01em}
+h1 .accent{color:var(--red)}
+.hero p{color:var(--muted);font-size:15px;margin:0;max-width:34em}
+.stats{display:flex;gap:10px;margin:20px 0 6px;flex-wrap:wrap}
+.stat{flex:1;min-width:100px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{font-size:22px;display:block;line-height:1}
+.stat span{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.06em}
+.sets{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.set-btn{width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:flex;align-items:center;gap:14px;min-height:64px;box-shadow:0 1px 0 rgba(0,0,0,.03);transition:transform .12s, border-color .12s}
+.set-btn:active{transform:scale(.99)}
+.set-num{width:44px;height:44px;flex:0 0 44px;border-radius:12px;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:900;font-size:18px}
+.set-btn.cleared .set-num{background:var(--text)}
+.set-main{flex:1;min-width:0}
+.set-main strong{font-size:17px;display:block;line-height:1.3}
+.set-main small{color:var(--muted);font-size:13px}
+.set-score{font-weight:900;font-size:15px;white-space:nowrap;padding:6px 10px;border-radius:999px;background:var(--surface2);color:var(--muted)}
+.set-score.done{background:var(--green-bg);color:var(--green)}
+.set-score.perfect{background:var(--gold);color:#1a1400}
+.chev{color:var(--muted);font-size:20px}
+.note{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+
+/* QUIZ */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.back-btn{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;font-weight:800}
+.progress-label{font-weight:900;font-size:14px;letter-spacing:.08em}
+.progress{height:10px;background:var(--surface2);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+.progress-fill{height:100%;background:var(--red);width:0%;transition:width .35s ease;border-radius:999px}
+.qcard{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px 18px;margin-top:16px;box-shadow:var(--shadow)}
+.qmeta{font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--red);margin-bottom:8px}
+.qtext{font-size:20px;line-height:1.55;font-weight:800;margin:0}
+.choices{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.choice{width:100%;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:16px 16px;min-height:60px;display:flex;gap:12px;align-items:flex-start;font-size:16px;line-height:1.5;font-weight:600}
+.choice .letter{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;font-weight:900;font-size:14px;margin-top:1px}
+.choice:disabled{opacity:1;cursor:default}
+.choice.correct{border-color:var(--green);background:var(--green-bg)}
+.choice.correct .letter{background:var(--green);color:#fff}
+.choice.wrong{border-color:var(--wrong);background:var(--wrong-bg)}
+.choice.wrong .letter{background:var(--wrong);color:#fff}
+.choice.dim{opacity:.55}
+.feedback{display:none;margin-top:16px;border-radius:14px;padding:14px 16px;font-weight:700}
+.feedback.show{display:block}
+.feedback.ok{background:var(--green-bg);color:var(--green);border:1px solid var(--green)}
+.feedback.ng{background:var(--wrong-bg);color:var(--wrong);border:1px solid var(--wrong)}
+.next-btn{display:none;width:100%;margin-top:14px;background:var(--text);color:var(--bg);border:none;border-radius:14px;padding:16px;min-height:56px;font-size:17px;font-weight:900}
+.next-btn.show{display:block}
+.next-btn:active{transform:scale(.99)}
+
+/* RESULT */
+.result-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:28px 20px;text-align:center;box-shadow:var(--shadow);margin-top:24px}
+.result-card .label{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--muted)}
+.bigscore{font-size:64px;line-height:1;font-weight:900;margin:12px 0 4px}
+.bigscore small{font-size:28px;color:var(--muted)}
+.result-msg{font-size:18px;font-weight:800;margin:10px 0 4px}
+.result-sub{color:var(--muted);font-size:14px;margin:0}
+.result-actions{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.btn-primary{background:var(--red);color:#fff;border:none;border-radius:14px;padding:16px;min-height:56px;font-size:17px;font-weight:900;width:100%}
+.btn-secondary{background:var(--surface);color:var(--text);border:2px solid var(--line);border-radius:14px;padding:16px;min-height:56px;font-size:16px;font-weight:800;width:100%}
+footer{margin-top:28px;text-align:center;color:var(--muted);font-size:12px}
+@media(min-width:640px){ h1{font-size:40px} .qtext{font-size:22px} }
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HOME -->
+  <section id="view-home" class="view active">
+    <div class="hero">
+      <span class="hero-badge"><i></i> DESIRE GRAND PRIX</span>
+      <h1>仮面ライダー<br><span class="accent">ギーツ</span>クイズ</h1>
+      <p>10セット × 10問、全100問。問題かぶりなし。セットを選んで、1問ずつ挑戦しよう。</p>
+      <div class="stats">
+        <div class="stat"><b>100</b><span>全問題数</span></div>
+        <div class="stat"><b>10</b><span>セット</span></div>
+        <div class="stat"><b id="clearedCount">0 / 10</b><span>クリア済み</span></div>
+      </div>
+    </div>
+    <div class="sets" id="setList"></div>
+    <p class="note">スコアはこの画面を開いている間だけ記録されます。</p>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="view-quiz" class="view">
+    <div class="topbar">
+      <button class="back-btn" id="quitBtn">← セット選択へ</button>
+      <span class="progress-label" id="progressLabel">1 / 10</span>
+    </div>
+    <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="qcard">
+      <div class="qmeta" id="qMeta">SET 1 ・ QUESTION 1</div>
+      <p class="qtext" id="qText"></p>
+      <div class="choices" id="choices"></div>
+      <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+      <button class="next-btn" id="nextBtn">次の問題へ →</button>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="view-result" class="view">
+    <div class="result-card">
+      <div class="label" id="resultSetLabel">SET 1 RESULT</div>
+      <div class="bigscore"><span id="resultScore">0</span><small> / 10 点</small></div>
+      <p class="result-msg" id="resultMsg"></p>
+      <p class="result-sub" id="resultSub"></p>
+      <div class="result-actions">
+        <button class="btn-primary" id="retryBtn">もう一度</button>
+        <button class="btn-secondary" id="homeBtn">セット選択に戻る</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>仮面ライダーギーツクイズ ・ 全100問</footer>
+</div>
+
+<script>
+var SETS = [[{"q": "仮面ライダーギーツのIDコアに刻まれた動物モチーフは？", "c": ["キツネ", "タヌキ", "ネコ", "オオカミ"], "a": 0}, {"q": "デザイアグランプリで最後まで勝ち残った優勝者に与えられる称号は？", "c": ["デザ神", "ジャマ神", "デザスター", "ゲームマスター"], "a": 0}, {"q": "チラミがゲームマスターを務めたシーズンで、「参加者の中に運営が指名した妨害役・デザスターが紛れ込んでいる」という新ルールが導入された編はどれか？", "c": ["邂逅編", "謀略編", "乖離編", "慟哭編"], "a": 2}, {"q": "マグナムバックルの拡張武装「マグナムシューター40X」が切り替えられる2つのモードの組み合わせは？", "c": ["マシンガンモード／スナイパーモード", "ライフルモード／ハンドガンモード", "バーストモード／チャージモード", "キャノンモード／ピストルモード"], "a": 1}, {"q": "『仮面ライダーギーツ×リバイス MOVIEバトルロワイヤル』（2022年）の監督は？", "c": ["中澤祥次郎", "柴﨑貴行", "山口恭平", "坂本浩一"], "a": 1}, {"q": "浮世英寿が前世の記憶を保ったまま転生を繰り返し、2000年前から再会を願っていた相手は？", "c": ["ツムリ", "ミツメ", "サマス", "ベロバ"], "a": 1}, {"q": "DGPのルールにおいて、「脱落」と「退場」の違いとして正しいものは？", "c": ["脱落は自ら棄権すること、退場は失格のこと", "脱落は記憶を消されて元の生活に戻されること、退場はゲーム中に命を落として消滅すること", "脱落は一般人のこと、退場はライダーのこと", "どちらも同じ意味で、使い分けはない"], "a": 1}, {"q": "第1話、城型ジャマト（スラグフォートレスジャマト）の攻撃を受け、IDコアにヒビが入って最初に消滅した仮面ライダーは？", "c": ["仮面ライダーバッファ", "仮面ライダーシロー", "仮面ライダーギンペン", "仮面ライダーメリー"], "a": 1}, {"q": "ゾンビブレイカーの鎖鋸「テリブルチェーン」が傷口から注入する、触れたものを溶解させる毒の名称は？", "c": ["poi-zom", "ゾンポイズン", "デッドトキシン", "メルトベノム"], "a": 0}, {"q": "『MOVIEバトルロワイヤル』で、仮面ライダーシーカーに変身する轟戒真を演じた俳優は？", "c": ["鈴木福", "池田鉄洋", "大貫勇輔", "崎山つばさ"], "a": 2}], [{"q": "仮面ライダーギーツ マグナムブーストフォームの拡張武装は？", "c": ["ギーツバスターQB9", "ゾンビブレイカー", "マグナムシューター40X", "ニンジャデュアラー"], "a": 2}, {"q": "ゲームから脱落した者は、デザイアカードに書いた理想についてどうなる？", "c": ["願いが自動的に叶えられる", "カードが次のゲームに持ち越される", "その理想を願う心を失う", "願いが運営に没収され、他人のものになる"], "a": 2}, {"q": "邂逅編・第1回戦「宝探しゲーム」で消滅した平孝人／仮面ライダーギンペンが、命がけで勝ち抜こうとした理由は？", "c": ["自分の難病を治すため", "会社の借金を返すため", "重い病気に苦しむ息子を救うため", "行方不明の妻を探すため"], "a": 2}, {"q": "ゾンビブレイカーの「デッドリーポンプ」でポイズンチャージした後に発動する必殺技の名称は？", "c": ["タクティカルスラッシュ", "ポイズンタクティクス", "ゾンビタクティカル", "タクティカルブレイク"], "a": 3}, {"q": "『MOVIEバトルロワイヤル』に登場する仮面ライダーシーカーのモチーフとなった動物は？", "c": ["シカ", "トナカイ", "ウシ", "ヘラジカ"], "a": 3}, {"q": "仮面ライダータイクーン ブジンソードの専用武器の名前は？", "c": ["斬刃（ザンジン）", "黒刃（コクジン）", "無刃（ムジン）", "武刃（ブジン）"], "a": 3}, {"q": "脱落者から回収された「理想を願う心」は、運営側から何と呼ばれている？", "c": ["ギラギラ", "キラキラ", "メラメラ", "ドキドキ"], "a": 0}, {"q": "邂逅編・第2回戦「ゾンビサバイバルゲーム」で、ポイント最下位となり強制リタイア（脱落）したのは誰か？", "c": ["小金屋森魚／仮面ライダーメリー", "墨田奏斗／仮面ライダーダパーン", "鞍馬祢音／仮面ライダーナーゴ", "吾妻道長／仮面ライダーバッファ"], "a": 1}, {"q": "ニンジャデュアラーの操作盤「シュリケンラウンダー」を3回回転させて発動する超必殺技は？", "c": ["タクティカルスラッシュ", "タクティカルフィニッシュ", "ニンジャタクティカル", "タクティカルブレイク"], "a": 1}, {"q": "『MOVIEバトルロワイヤル』の主題歌で、倖田來未が歌った曲は？", "c": ["Trust・Last", "liveDevil", "Change my future", "Dangerously"], "a": 2}], [{"q": "桜井景和がデザイアグランプリ参加当初に漠然と願っていたのは？", "c": ["莫大な賞金", "世界平和", "有名企業への就職", "亡くなった両親の復活"], "a": 1}, {"q": "脱落者から回収された「ギラギラ」が、実は裏で何に利用されていた？", "c": ["ジャマトの肥料", "ヴィジョンドライバーの燃料", "デザ神の理想の世界を作り変える動力源", "オーディエンスへの報酬"], "a": 2}, {"q": "邂逅編・第3回戦「神経衰弱ゲーム」で、トランプジャマトを撃破するための条件は？", "c": ["同じ数字のジャマトを2体同時に倒す", "同じ柄（スート）のジャマトを2体同時に倒す", "ジョーカーのジャマトを最後に倒す", "ペアの相手と同時に必殺技を当てる"], "a": 1}, {"q": "ビートアックスの「エレメンタドラム」で選択できる属性技「ファンクブリザード」が操る属性は？", "c": ["炎", "雷", "氷（冷気）", "風"], "a": 2}, {"q": "『映画 仮面ライダーギーツ 4人のエースと黒狐』（2023年）の監督は？", "c": ["柴﨑貴行", "山口恭平", "坂本浩一", "中澤祥次郎"], "a": 3}, {"q": "鞍馬祢音がデザイアグランプリに参戦して叶えようとした願いは？", "c": ["本当の愛が欲しい", "世界一の配信者になりたい", "鞍馬財閥を継ぎたい", "普通の高校生になりたい"], "a": 0}, {"q": "同一人物が連続でデザ神になった場合、以前に叶えた願いはどうなる？", "c": ["新しい願いに上書きされて消える", "上書きされず、新しい理想が付け加わって累積していく", "運営の審査で無効になる", "次のゲームの参加資格と引き換えに消える"], "a": 1}, {"q": "乖離編・第1回戦「学園ゲーム」のミッション内容は？", "c": ["不良ジャマトに占拠された学校から生徒を脱出させる", "どこかに隠れている校長ジャマトを倒す", "学生ジャマトより先に学校の旗を奪う", "校長ジャマトとクイズ対決で勝つ"], "a": 1}, {"q": "ブーストバックルで召喚される「ブーストライカー」は、バッファが使うと何型の専用モードに変形する？", "c": ["ウシ型", "キツネ型", "タヌキ型", "ネコ型"], "a": 0}, {"q": "『4人のエースと黒狐』で、敵役メラを演じたのは？", "c": ["長田庄平（チョコレートプラネット）", "松尾駿（チョコレートプラネット）", "北村諒", "鈴木福"], "a": 0}], [{"q": "吾妻道長が求め続けた願いは？", "c": ["親友・今井透の復活", "デザ神の座そのもの", "ジャマトを全滅させる力", "全ての仮面ライダーをぶっ潰す力"], "a": 3}, {"q": "DGPの参加者を決める権限を持っているのは誰？", "c": ["ナビゲーター", "プロデューサー", "サポーター", "ゲームマスター"], "a": 3}, {"q": "乖離編・第2回戦の球技「ジャマーボール」の得点ルールは？", "c": ["近距離ゴール1点、遠距離ゴール2点", "近距離ゴール2点、遠距離ゴール3点", "近距離ゴール3点、遠距離ゴール5点", "距離に関係なく1ゴール1点"], "a": 2}, {"q": "ブーストバックルの最大の欠点は、「ブーストタイム」必殺技を使うとどうなること？", "c": ["バックルが熱で溶けてしまう", "ドライバーごと変身が解除される", "使用者の体力を大きく奪う", "バックルがドライバーから離脱してどこかへ飛び去ってしまう"], "a": 3}, {"q": "『4人のエースと黒狐』で、メラの相棒メロを演じたのは？", "c": ["工藤遥", "星乃夢奈", "松永有紗", "並木彩華"], "a": 0}, {"q": "仮面ライダーバッファ ゾンビフォームが装備するチェーンソー型の拡張武装は？", "c": ["ビートアックス", "レイジングソード", "ゾンビブレイカー", "マグナムシューター40X"], "a": 2}, {"q": "黎明編〜謀略編でゲームマスターを務めたギロリは、表向きデザイア神殿で何を装っていた？", "c": ["医師", "コンシェルジュ", "シェフ", "警備員"], "a": 1}, {"q": "邂逅編・最終戦「缶蹴りゲーム」で、途中でクリア条件が変更されたのはなぜか？", "c": ["缶がジャマーエリアの外に紛失したため", "ラスボスのサボテンナイトジャマトが缶を飲み込んでしまったため", "ギロリが英寿を勝たせないためにルールを変えたため", "缶が壊れて中身のエネルギーが漏れたため"], "a": 1}, {"q": "モンスターバックルは一定時間以上活動を続けるとどうなる？", "c": ["瞳の色が赤く変わる", "眼の部分「ナップインジケーター」のまぶたが閉じて休眠状態になる", "帽子部分が自動で外れる", "バックルから警告音が鳴り続ける"], "a": 1}, {"q": "『4人のエースと黒狐』に登場する黒いギーツ「Xギーツ」の読み方は？", "c": ["エックスギーツ", "クロスギーツ", "ダークギーツ", "ブラックギーツ"], "a": 1}], [{"q": "仮面ライダーバッファのIDコアのモチーフ動物は？", "c": ["バッファロー（水牛）", "バイソン", "ヤギ", "ウマ"], "a": 0}, {"q": "ギロリの後任として赴任し、グレア2に変身するゲームマスターは？", "c": ["ニラム", "ジット", "チラミ", "コラス"], "a": 2}, {"q": "謀略編・第2回戦「迷宮脱出ゲーム」の際、丹波一徹／仮面ライダーケイロウは自分のエントリー権を譲って脱落した。その譲渡相手は誰か？", "c": ["浮世英寿", "鞍馬祢音", "晴家ウィン", "桜井景和"], "a": 3}, {"q": "コマンドツインバックルのうち、最初から単体で使用できるのはどちら？", "c": ["コマンドキャノンバックル", "コマンドジェットバックル、キャノンバックル同時使用のみ", "両方とも最初から使用可能", "コマンドジェットバックル"], "a": 3}, {"q": "『4人のエースと黒狐』と同時上映されたスーパー戦隊の映画は？", "c": ["映画 王様戦隊キングオージャー アドベンチャー・ヘブン", "暴太郎戦隊ドンブラザーズ THE MOVIE 新・初恋ヒーロー", "爆上戦隊ブンブンジャー 劇場BOON！ プロミス・ザ・サーキット", "仮面ライダーガッチャード ザ・フューチャー・デイブレイク"], "a": 0}, {"q": "仮面ライダーナーゴのモチーフとなっているネコは？", "c": ["白猫", "黒猫", "オオヤマネコ", "マヌルネコ"], "a": 1}, {"q": "ゲームプロデューサーのニラムが持つ権限として正しいものは？", "c": ["デザイアカードの願いを書き換える", "ルールに違反したゲームマスターを解任する", "ジャマトを育成する", "デザ神を指名する"], "a": 1}, {"q": "謀略編のデザイアグランプリは、どのような結末を迎えたか？", "c": ["英寿がデザ神となり、運営との家族の世界が続いた", "ギロリがプロデューサーのニラムにゲームマスター失格とされて消滅し、デザ神なしで打ち切りとなった", "道長がキツネ狩りで英寿を倒してデザ神となった", "祢音が優勝し、本物の愛が手に入る世界になった"], "a": 1}, {"q": "コマンドキャノンバックルは、エネルギーがフルチャージされるまで、どこに装着された状態で取り外すことができない？", "c": ["デザイアドライバーの左スロット", "レイジングソード", "ミッションボックス", "レイズバックルホルダー"], "a": 1}, {"q": "『仮面ライダー THE WINTER MOVIE ガッチャード＆ギーツ 最強ケミー★ガッチャ大作戦』（2023年）の監督は？", "c": ["山口恭平", "柴﨑貴行", "中澤祥次郎", "坂本浩一"], "a": 0}], [{"q": "仮面ライダーナーゴ ファンタジーフォームの能力は？", "c": ["時間を停止させる", "毒で相手を操る", "分身を無数に生み出す", "幻想を具現化する"], "a": 3}, {"q": "DGPの創始者にして、運営の頂点に立つエグゼクティブプロデューサーは？", "c": ["ニラム", "サマス", "スエル", "ギロリ"], "a": 2}, {"q": "乖離編で、参加者の中に紛れ込んでいたデザスターの正体は誰だったか？", "c": ["五十鈴大智", "我那覇冴", "鞍馬祢音", "桜井景和"], "a": 2}, {"q": "デザイアドライバーで「リボルブオン」を実行し、上下半身の拡張装備を入れ替える装置の名称は？", "c": ["ホップアップアセンブル", "トーラスリアクター", "リボルブシフター", "ライドルベース"], "a": 2}, {"q": "Vシネクスト『仮面ライダーギーツ ジャマト・アウェイキング』（2024年）の監督は？", "c": ["中澤祥次郎", "山口恭平", "坂本浩一", "柴﨑貴行"], "a": 2}, {"q": "仮面ライダータイクーン ニンジャフォームの拡張武装は？", "c": ["ニンジャソード", "シュリケンブレード", "ニンジャデュアラー", "クナイランチャー"], "a": 2}, {"q": "ニラムのアシスタントプロデューサーだったサマスは、本編終盤でどうなった？", "c": ["未来へ帰還した", "ニラムを粛清し、正プロデューサーとして活動を始めた", "ナビゲーターに降格した", "ジャマト側に寝返った"], "a": 1}, {"q": "英寿が初めて参戦したデザイアグランプリで叶えた願いは？", "c": ["「母に会える世界」", "「俺が死ぬまでデザイアグランプリに参加できる世界」", "「デザイアグランプリの運営者と家族になっている世界」", "「誰もが幸せになれる世界」"], "a": 1}, {"q": "ファンタジーバックルは、誰の願いを受け取った浮世英寿が「創世の力」で生み出した？", "c": ["鞍馬祢音", "桜井景和", "ツムリ", "鞍馬光聖"], "a": 3}, {"q": "『ジャマト・アウェイキング』の主題歌は？", "c": ["Trust・Last", "Change my future", "CREATORs", "Dangerously"], "a": 3}], [{"q": "桜井沙羅が変身する仮面ライダーハクビのモチーフ動物は？", "c": ["ハクビシン", "タヌキ", "アライグマ", "フェレット"], "a": 0}, {"q": "ナビゲーターのツムリの主な役割は？", "c": ["ジャマトの育成と管理", "参加者にデザイアドライバーとIDコアを与え、ルールを説明する", "ゲームのスポンサーとの交渉", "デザ神の願いを審査する"], "a": 1}, {"q": "邂逅編で再びデザ神となった英寿が叶えた願いは？", "c": ["「恵まれない子供たちが救われる世界」", "「ジャマトが存在しない世界」", "「デザイアグランプリの運営者と家族になっている世界」", "「母ミツメが生き返る世界」"], "a": 2}, {"q": "ギーツバスターQB9のレールガンモードに備わった荷電粒子砲の名称は？", "c": ["スターカタパルト", "バスターレールキャノン", "QB9キャノン", "カタパルトスター"], "a": 0}, {"q": "脚本家・高橋悠也が、『仮面ライダーギーツ』より前に令和仮面ライダーシリーズでメインライターを務めた作品は？", "c": ["仮面ライダーエグゼイド", "仮面ライダーリバイス", "仮面ライダーゼロワン", "仮面ライダーセイバー"], "a": 2}, {"q": "桜井沙羅と桜井景和の関係は？", "c": ["母と息子", "従姉と従弟", "妹と兄", "姉と弟"], "a": 3}, {"q": "ミツメが「創世の女神」に変えられてしまった理由は？", "c": ["ゲームで不正をした罰", "デザ神との間に子を成したことへの罰", "運営に逆らって参加者を逃がした罰", "女神への立候補が認められたため"], "a": 1}, {"q": "デザイアグランプリの勝者の願いを叶え続けてきた「創世の女神」の正体は？", "c": ["ツムリ", "英寿の母・ミツメ", "ベロバ", "鞍馬伊瑠美"], "a": 1}, {"q": "レーザーレイズライザーは、使用者が持つ「ある力」に応じた高次元の変身を可能とする。その力の名称は？", "c": ["創世の力", "デザイア力", "デザイン力", "プロデュース力"], "a": 2}, {"q": "『仮面ライダーギーツ』のキャラクターデザインを担当したのは？", "c": ["竹谷隆之", "田嶋秀樹（石森プロ）・PLEX", "韮沢靖", "雨宮慶太"], "a": 1}], [{"q": "晴家ウィンが変身する仮面ライダーパンクジャックのモチーフは？", "c": ["スイカのモンスター", "ジャック・オ・ランタン", "ペンギン", "ヒツジ"], "a": 1}, {"q": "創世の女神の力を発動させるために必要なものは？", "c": ["デザイアカード3枚", "全参加者のIDコア", "ゲームマスター用とプロデューサー用、2つの権限（ヴィジョンドライバー）", "オーディエンスの過半数の支持"], "a": 2}, {"q": "吾妻道長が「全ての仮面ライダーをぶっ潰す力」を求めるようになったきっかけは？", "c": ["英寿に決勝で敗れ続けた屈辱", "親友の今井透が、他の参加者に襲われて退場（死亡）する姿を目の当たりにしたこと", "運営に記憶を消され、人生を狂わされたこと", "工事現場の事故で仲間を失ったこと"], "a": 1}, {"q": "ヴィジョンドライバーで変身する際、上部の生体認証装置「バイオメトリクサー」で行う認証は？", "c": ["虹彩認証", "親指の指紋認証", "声紋認証", "顔認証"], "a": 1}, {"q": "テレビシリーズの主題歌『Trust・Last』を歌ったのは？", "c": ["BACK-ON", "Da-iCE", "倖田來未ソロ", "倖田來未 × 湘南乃風"], "a": 3}, {"q": "平孝人が変身する仮面ライダーギンペンのモチーフ動物は？", "c": ["アザラシ", "シロクマ", "ペンギン", "パンダ"], "a": 2}, {"q": "記憶をリセットされた元参加者が、自分のライダーコアIDに触れるとどうなる？", "c": ["IDコアが砕ける", "デザイアグランプリに関する記憶が甦る", "自動的に次のゲームにエントリーされる", "何も起こらない"], "a": 1}, {"q": "鞍馬祢音の「出自」について明かされた真実は？", "c": ["彼女は未来から送り込まれたオーディエンスだった", "彼女はジャマトと人間のハーフだった", "本当の娘・あかりは誘拐事件で亡くなっており、祢音は父・光聖の願いによって創世の女神の力で造られた存在だった", "彼女は鞍馬家の養子で、実の両親はDGPのスタッフだった"], "a": 2}, {"q": "ブーストフォームマークⅡの状態でリボルブオンを実行すると、キツネ型の何というモードになる？", "c": ["ビーストモード", "アニマルモード", "ワイルドモード", "バーストモード"], "a": 0}, {"q": "主題歌『Trust・Last』の作詞を担当したのは？", "c": ["藤林聖子", "倖田來未", "Hi-yunk（BACK-ON）", "岩里祐穂"], "a": 0}], [{"q": "墨田奏斗が変身する仮面ライダーダパーンのモチーフ動物は？", "c": ["パンダ", "アライグマ", "コアラ", "レッサーパンダ"], "a": 0}, {"q": "サポーターが担当プレイヤーを支援する主な方法は？", "c": ["直接ジャマトと戦って倒す", "シークレットミッションを設定し、クリア報酬としてレイズバックル入りのミッションボックスを支給する", "デザイアカードの願いを代筆する", "ゲームマスターに脱落者の変更を願い出る"], "a": 1}, {"q": "慟哭編、ベロバが開催したジャマトグランプリで最終的に勝者となり、「ジャマ神」となって願いを叶えたのは誰か？", "c": ["アルキメデル", "ダンクルオステウスジャマト", "五十鈴大智", "吾妻道長"], "a": 3}, {"q": "ブーストマークⅨバックルは、ブーストマークⅢバックルをどうすることで使用可能になる？", "c": ["ブーストバックルと合体させる", "レーザーレイズライザーにセットする", "2つに分割してデザイアドライバーにセットし、リボルブオンする", "ヴィジョンドライバーで認証する"], "a": 2}, {"q": "簡秀吉が浮世英寿として歌った、英寿のキャラクターソングのタイトルは？", "c": ["I Peace", "Beat of My Life", "Undead Fire", "Star Of the Stars Of the Stars"], "a": 3}, {"q": "丹波一徹が変身する仮面ライダーケイロウのモチーフ動物は？", "c": ["カラス", "スズメ", "タカ", "フクロウ"], "a": 3}, {"q": "サポーターと担当プレイヤーの組み合わせとして正しいものは？", "c": ["ジーン ― 桜井景和", "ケケラ ― 浮世英寿", "キューン ― 鞍馬祢音", "ベロバ ― 鞍馬祢音"], "a": 2}, {"q": "桜井沙羅が仮面ライダーハクビとして参戦したゲームは？", "c": ["通常のデザイアグランプリ", "ジャマトグランプリ", "デザイアロワイヤル", "終幕のデザイアグランプリ"], "a": 2}, {"q": "創世編で桜井沙羅が命を落とした経緯は？", "c": ["スエルのリガドΩに直接倒された", "大智の仕掛けたパラサイトゲームでジャマトに寄生され、ジャマト化した彼女を、そうとは知らない道長が倒してしまった", "景和をかばって古代魚ジャマトに倒された", "ベロバにIDコアを砕かれて消滅した"], "a": 1}, {"q": "浮世英寿役の簡秀吉の出身地は？", "c": ["大阪府", "京都府", "奈良県", "兵庫県"], "a": 1}], [{"q": "鞍馬光聖が変身する仮面ライダーギャーゴのモチーフ動物は？", "c": ["オオヤマネコ", "黒猫", "ライオン", "ジャガー"], "a": 0}, {"q": "普段はカエルの置物のような姿をしているサポーターは？", "c": ["ケケラ", "キューン", "ジーン", "ベロバ"], "a": 0}, {"q": "終幕のデザイアグランプリで、ツムリが英寿に銃口を向けて撃ってしまった理由は？", "c": ["ツムリ自身の意志で運営に忠誠を示したため", "ジットが生み出した黒いツムリ（漆黒のツムリ）に操られていたため", "英寿を転生させるためにツムリが自ら決断したため", "スエルに家族の命を人質に取られていたため"], "a": 1}, {"q": "チェーンアレイバックルで召喚される拡張武装「レイズチェーンアレイ」は、どのような形状の武器？", "c": ["チェーンソー", "両刃の鎌", "巨大なヨーヨー", "鎖でつながれた鉄球"], "a": 3}, {"q": "吾妻道長役の杢代和人がメンバーとして所属するダンスボーカルユニットは？", "c": ["超特急", "ONE N' ONLY", "DISH//", "原因は自分にある。"], "a": 3}, {"q": "ブーストマークⅢバックルが秘められた力を解放したブーストマークⅨバックルで変身する、ギーツの最強形態は？", "c": ["ブーストフォームマークⅡ", "仮面ライダーギーツIX", "レーザーブーストフォーム", "仮面ライダーXギーツ"], "a": 1}, {"q": "ジャマトを育てる「ジャマーガーデン」で、肥料として使われていたものは？", "c": ["脱落者のデザイアカード", "壊れたレイズバックル", "運営が用意した未来の植物の種", "ゲームで命を落とした参加者（退場者）のIDコア"], "a": 3}, {"q": "最終話、スエルを倒した後の世界の結末として正しいのは？", "c": ["英寿は元の21歳の青年に戻り、景和たちと再会した", "英寿は神となって人々を見守り続け、人々は英寿の存在を忘れて日常を送っている", "デザイアグランプリはツムリを女神として再開された", "道長が新たな創世の神となり世界を作り変えた"], "a": 1}, {"q": "桜井沙羅役の志田音々の実の妹で、『暴太郎戦隊ドンブラザーズ』のオニシスターを演じたのは？", "c": ["志田未来", "志田彩良", "志田こはく", "志田サラ"], "a": 2}, {"q": "鞍馬祢音役の星乃夢奈が、2022年に改名する前に名乗っていた芸名は？", "c": ["夢奈", "ゆな", "YUNA", "ゆなっち"], "a": 1}]];
+var scores = new Array(SETS.length).fill(null);
+var currentSet = 0, currentQ = 0, currentScore = 0, answered = false;
+
+var viewHome = document.getElementById('view-home');
+var viewQuiz = document.getElementById('view-quiz');
+var viewResult = document.getElementById('view-result');
+function show(view){
+  [viewHome, viewQuiz, viewResult].forEach(function(v){ v.classList.remove('active'); });
+  view.classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function renderSets(){
+  var list = document.getElementById('setList');
+  list.innerHTML = '';
+  var cleared = 0;
+  SETS.forEach(function(set, idx){
+    var s = scores[idx];
+    if (s !== null) cleared++;
+    var btn = document.createElement('button');
+    btn.className = 'set-btn' + (s !== null ? ' cleared' : '');
+    btn.type = 'button';
+    var scoreHtml;
+    if (s === null) scoreHtml = '<span class="set-score">未挑戦</span>';
+    else if (s === 10) scoreHtml = '<span class="set-score perfect">★ 10 / 10</span>';
+    else scoreHtml = '<span class="set-score done">' + s + ' / 10</span>';
+    btn.innerHTML = '<span class="set-num">' + (idx+1) + '</span>' +
+      '<span class="set-main"><strong>セット' + (idx+1) + '</strong><small>全10問</small></span>' +
+      scoreHtml + '<span class="chev">›</span>';
+    btn.addEventListener('click', function(){ startSet(idx); });
+    list.appendChild(btn);
+  });
+  document.getElementById('clearedCount').textContent = cleared + ' / 10';
+}
+
+function startSet(idx){
+  currentSet = idx; currentQ = 0; currentScore = 0;
+  show(viewQuiz);
+  renderQuestion();
+}
+
+function renderQuestion(){
+  answered = false;
+  var item = SETS[currentSet][currentQ];
+  document.getElementById('progressLabel').textContent = (currentQ+1) + ' / 10';
+  document.getElementById('progressFill').style.width = ((currentQ) / 10 * 100) + '%';
+  document.getElementById('qMeta').textContent = 'SET ' + (currentSet+1) + ' ・ QUESTION ' + (currentQ+1);
+  document.getElementById('qText').textContent = item.q;
+  var fb = document.getElementById('feedback');
+  fb.className = 'feedback'; fb.textContent = '';
+  var nextBtn = document.getElementById('nextBtn');
+  nextBtn.classList.remove('show');
+  nextBtn.textContent = (currentQ === 9) ? '結果を見る →' : '次の問題へ →';
+  var box = document.getElementById('choices');
+  box.innerHTML = '';
+  var letters = ['A','B','C','D'];
+  item.c.forEach(function(choice, ci){
+    var b = document.createElement('button');
+    b.className = 'choice'; b.type = 'button';
+    b.innerHTML = '<span class="letter">' + letters[ci] + '</span><span></span>';
+    b.querySelector('span:last-child').textContent = choice;
+    b.addEventListener('click', function(){ answer(ci, b); });
+    box.appendChild(b);
+  });
+}
+
+function answer(ci, btn){
+  if (answered) return;
+  answered = true;
+  var item = SETS[currentSet][currentQ];
+  var correct = (ci === item.a);
+  if (correct) currentScore++;
+  var buttons = document.querySelectorAll('#choices .choice');
+  buttons.forEach(function(b, i){
+    b.disabled = true;
+    if (i === item.a) b.classList.add('correct');
+    else if (i === ci) b.classList.add('wrong');
+    else b.classList.add('dim');
+  });
+  document.getElementById('progressFill').style.width = ((currentQ+1) / 10 * 100) + '%';
+  var fb = document.getElementById('feedback');
+  if (correct){
+    fb.className = 'feedback show ok';
+    fb.textContent = '正解！';
+  } else {
+    fb.className = 'feedback show ng';
+    fb.textContent = '不正解… 正解は「' + item.c[item.a] + '」';
+  }
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+document.getElementById('nextBtn').addEventListener('click', function(){
+  if (currentQ < 9){ currentQ++; renderQuestion(); }
+  else { finishSet(); }
+});
+document.getElementById('quitBtn').addEventListener('click', function(){ renderSets(); show(viewHome); });
+
+function finishSet(){
+  scores[currentSet] = currentScore;
+  document.getElementById('resultSetLabel').textContent = 'SET ' + (currentSet+1) + ' RESULT';
+  document.getElementById('resultScore').textContent = currentScore;
+  var msg, sub;
+  if (currentScore === 10){ msg = '全問正解！デザ神級です'; sub = 'ギーツの知識、完璧です。'; }
+  else if (currentScore >= 8){ msg = '素晴らしい！あと少しで全問正解'; sub = '間違えた問題をもう一度見直してみよう。'; }
+  else if (currentScore >= 5){ msg = 'よくがんばりました'; sub = 'もう一度挑戦すれば、もっと伸びます。'; }
+  else { msg = 'まだまだこれから'; sub = '本編を見直して、再挑戦してみよう。'; }
+  document.getElementById('resultMsg').textContent = msg;
+  document.getElementById('resultSub').textContent = sub;
+  show(viewResult);
+}
+document.getElementById('retryBtn').addEventListener('click', function(){ startSet(currentSet); });
+document.getElementById('homeBtn').addEventListener('click', function(){ renderSets(); show(viewHome); });
+
+renderSets();
+</script>
+</body>
+</html>
